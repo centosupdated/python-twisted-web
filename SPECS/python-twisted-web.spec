@@ -3,7 +3,7 @@
 
 Name:           %{python}-twisted-web
 Version:        12.1.0
-Release:        5%{?dist}
+Release:        6%{?dist}
 Summary:        Twisted web client and server, programmable in Python
 License:        MIT
 URL:            http://twistedmatrix.com/trac/wiki/TwistedWeb
@@ -16,6 +16,11 @@ Requires:       SOAPpy
 # Fix HTTPoxy CVE-2016-1000111
 # https://httpoxy.org/
 Patch0: CVE-2016-1000111.patch
+
+# Fix CVE-2019-12387 (HTTP Header Injection)
+# Resolved upstream: https://twistedmatrix.com/trac/ticket/9420
+# https://github.com/twisted/twisted/commit/6c61fc4503ae39ab8ecee52d10f10ee2c371d7e2
+Patch1: CVE-2019-12387.patch
 
 # a noarch-turned-arch package should not have debuginfo
 %define debug_package %{nil}
@@ -34,6 +39,7 @@ sed -i -e '/^#! *\/usr\/bin\/python/d' twisted/web/test/test_cgi.py
 sed -i -e '/^#! *\/usr\/bin\/python/d' twisted/web/test/test_distrib.py
 
 %patch0 -p1
+%patch1 -p1
 
 %build
 %{python} setup.py build
@@ -68,9 +74,13 @@ fi
 %{python_sitearch}/twisted/web/
 
 %changelog
+* Fri Aug 02 2019 Charalampos Stratakis <cstratak@redhat.com> - 12.1.0-6
+- Fix CVE-2019-12387 (HTTP Header Injection)
+Resolves: rhbz#1721518
+
 * Fri Aug 12 2016 Charalampos Stratakis <cstratak@redhat.com> - 12.1.0-5
 - Fix HTTPoxy CVE-2016-1000111
-Resolves: rhbz#1358791
+Resolves: rhbz#1358792
 
 * Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 12.1.0-4
 - Mass rebuild 2014-01-24
