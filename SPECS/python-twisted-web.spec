@@ -1,16 +1,13 @@
-%{!?python:%define python python}
-%{!?python_sitearch: %define python_sitearch %(%{python} -c "from distutils.sysconfig import get_python_lib; print get_python_lib(1)")}
-
-Name:           %{python}-twisted-web
+Name:           python-twisted-web
 Version:        12.1.0
-Release:        6%{?dist}
+Release:        7%{?dist}
 Summary:        Twisted web client and server, programmable in Python
 License:        MIT
 URL:            http://twistedmatrix.com/trac/wiki/TwistedWeb
 Source0:        http://twistedmatrix.com/Releases/Web/12.1/TwistedWeb-%{version}.tar.bz2
-BuildRequires:  %{python}-twisted-core >= %{version}
-BuildRequires:  %{python}-devel
-Requires:       %{python}-twisted-core >= %{version}
+BuildRequires:  python-twisted-core >= %{version}
+BuildRequires:  python-devel
+Requires:       python-twisted-core >= %{version}
 Requires:       SOAPpy
 
 # Fix HTTPoxy CVE-2016-1000111
@@ -21,6 +18,16 @@ Patch0: CVE-2016-1000111.patch
 # Resolved upstream: https://twistedmatrix.com/trac/ticket/9420
 # https://github.com/twisted/twisted/commit/6c61fc4503ae39ab8ecee52d10f10ee2c371d7e2
 Patch1: CVE-2019-12387.patch
+
+# Fix CVE-2020-10108
+# HTTP request smuggling when presented with two Content-Length headers
+# https://bugzilla.redhat.com/show_bug.cgi?id=1813439
+# and CVE-2020-10109
+# HTTP request smuggling when presented with a Content-Length and a chunked Transfer-Encoding header
+# https://bugzilla.redhat.com/show_bug.cgi?id=1813447
+# The same fix for both CVEs:
+#   https://github.com/twisted/twisted/commit/4a7d22e490bb8ff836892cc99a1f54b85ccb0281
+Patch2: CVE-2020-10108-10109.patch
 
 # a noarch-turned-arch package should not have debuginfo
 %define debug_package %{nil}
@@ -40,16 +47,17 @@ sed -i -e '/^#! *\/usr\/bin\/python/d' twisted/web/test/test_distrib.py
 
 %patch0 -p1
 %patch1 -p1
+%patch2 -p1
 
 %build
-%{python} setup.py build
+python setup.py build
 
 %install
 rm -rf $RPM_BUILD_ROOT
 
 # This is a pure python package, but extending the twisted namespace from
 # python-twisted-core, which is arch-specific, so it needs to go in sitearch
-%{python} setup.py install -O1 --skip-build \
+python setup.py install -O1 --skip-build \
     --install-purelib %{python_sitearch} --root $RPM_BUILD_ROOT
 
 # See if there's any egg-info
@@ -74,6 +82,11 @@ fi
 %{python_sitearch}/twisted/web/
 
 %changelog
+* Tue Apr 07 2020 Lumír Balhar <lbalhar@redhat.com> - 12.1.0-7
+- Fix CVE-2020-10108 and CVE-2020-10109 multiple HTTP request smuggling vulnderabilities
+Resolves: rhbz#1813439 rhbz#1813447
+- Remove useless macros definitions
+
 * Fri Aug 02 2019 Charalampos Stratakis <cstratak@redhat.com> - 12.1.0-6
 - Fix CVE-2019-12387 (HTTP Header Injection)
 Resolves: rhbz#1721518
