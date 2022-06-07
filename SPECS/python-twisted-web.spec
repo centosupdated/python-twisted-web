@@ -1,6 +1,6 @@
 Name:           python-twisted-web
 Version:        12.1.0
-Release:        7%{?dist}
+Release:        8%{?dist}
 Summary:        Twisted web client and server, programmable in Python
 License:        MIT
 URL:            http://twistedmatrix.com/trac/wiki/TwistedWeb
@@ -29,6 +29,12 @@ Patch1: CVE-2019-12387.patch
 #   https://github.com/twisted/twisted/commit/4a7d22e490bb8ff836892cc99a1f54b85ccb0281
 Patch2: CVE-2020-10108-10109.patch
 
+# Fix CVE-2022-24801: Possible http request smuggling
+# https://bugzilla.redhat.com/show_bug.cgi?id=2073114
+# Backported from upstream:
+# https://github.com/twisted/twisted/commit/592217e951363d60e9cd99c5bbfd23d4615043ac
+Patch3: CVE-2022-24801.patch
+
 # a noarch-turned-arch package should not have debuginfo
 %define debug_package %{nil}
 
@@ -48,6 +54,7 @@ sed -i -e '/^#! *\/usr\/bin\/python/d' twisted/web/test/test_distrib.py
 %patch0 -p1
 %patch1 -p1
 %patch2 -p1
+%patch3 -p1
 
 %build
 python setup.py build
@@ -82,6 +89,10 @@ fi
 %{python_sitearch}/twisted/web/
 
 %changelog
+* Thu May 19 2022 Charalampos Stratakis <cstratak@redhat.com> - 12.1.0-8
+- Security fix for CVE-2022-24801: Possible http request smuggling
+Resolves: rhbz#2073114
+
 * Tue Apr 07 2020 Lumír Balhar <lbalhar@redhat.com> - 12.1.0-7
 - Fix CVE-2020-10108 and CVE-2020-10109 multiple HTTP request smuggling vulnderabilities
 Resolves: rhbz#1813439 rhbz#1813447
